@@ -1,0 +1,129 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/12/Math.jack
+
+/**
+ * A library of commonly used mathematical functions.
+ * Note: Jack compilers implement multiplication and division using OS method calls.
+ */
+class Math {
+
+    /** Initializes the library. */
+    function void init() {
+    }
+
+    /** Returns the absolute value of x. */
+    function int abs(int x) {
+        if (x < 0) {
+            return -x;
+        }
+        return x;
+    }
+
+    /** Returns the product of x and y. */
+    function int multiply(int x, int y) {
+        var int result;
+        var int mask;
+        var int i;
+        let result = 0;
+        let mask = 1;
+        let i = 0;
+
+        while (i < 16) {
+            if (y & mask) {
+                let result = result + x;
+            }
+
+            let x = x + x;           // x <<= 1
+            let mask = mask + mask;  // mask <<= 1
+            let i = i + 1;
+        }
+
+        return result;
+    }
+
+    /** Returns the integer part of x/y (truncates toward zero). */
+    function int divide(int x, int y) {
+        var int quotient;
+        var int remainder;
+        var bool negative;
+        var int temp;     
+        var int power;    
+
+        if (y = 0) {
+            return 0;
+        }
+
+        let negative = ~((x < 0) = (y < 0));   
+
+        if (x < 0) { let x = -x; }
+        if (y < 0) { let y = -y; }
+
+        let quotient = 0;
+        let remainder = x;
+
+        while (~(remainder < y)) {
+            let temp = y;
+            let power = 1;
+
+            while (~(temp > 16383) & ~(remainder < (temp + temp))) {
+                let temp = temp + temp;
+                let power = power + power;
+            }
+
+            let remainder = remainder - temp;
+            let quotient = quotient + power;
+        }
+
+        if (negative) {
+            return -quotient;
+        }
+        return quotient;
+    }
+
+    /** Returns the integer part of the square root of x. */
+    function int sqrt(int x) {
+        var int low;
+        var int high;
+        var int mid;
+        var int result;
+
+        if (x < 2) {
+            return x;
+        }
+
+        let low = 1;
+        let high = Math.divide(x, 2) + 1;
+        let result = 0;
+
+        while (~(low > high)) {
+            let mid = low + Math.divide((high - low), 2);
+
+            if (~(Math.divide(x, mid) < mid)) {
+                let result = mid;
+                let low = mid + 1;
+            } else {
+                let high = mid - 1;
+            }
+        }
+
+        return result;
+    }
+
+    /** Returns the greater number. */
+    function int max(int a, int b) {
+        if (a > b) {
+            return a;
+        }
+        return b;
+    }
+
+    /** Returns the smaller number. */
+    function int min(int a, int b) {
+        if (a < b) {
+            return a;
+        }
+        return b;
+    }
+}

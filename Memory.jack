@@ -79,5 +79,57 @@ class Memory {
     /** De-allocates the given object (cast as an array) by making
      *  it available for future allocations. */
     function void deAlloc(Array o) {
-    }    
+        var int block;
+        var int payload;
+        var int nextBlock;
+        var int succNext;
+        var int pred;
+        var int loop;
+
+        let block = o - 2;
+        let payload = Memory.peek(block + 1);
+
+        // Coalesce with physical successor first (if it exists and is free)
+        let nextBlock = block + payload + 2;
+        if (nextBlock < 16384) {
+            let succNext = Memory.peek(nextBlock);
+            if (~(succNext = -1)) {
+                let payload = payload + Memory.peek(nextBlock + 1) + 2;
+                do Memory.poke(block + 1, payload);
+
+                // Remove successor from free list — special case for head
+                if (free = nextBlock) {
+                    let free = succNext;
+                } else {
+                    let loop = free;
+                    while (~(loop = 0)) {
+                        if (Memory.peek(loop) = nextBlock) {
+                            do Memory.poke(loop, succNext);
+                        }
+                        let loop = Memory.peek(loop);
+                    }
+                }
+            }
+        }
+
+        // Find physical predecessor (if any)
+        let pred = 0;
+        let loop = free;
+        while (~(loop = 0)) {
+            if (loop + Memory.peek(loop + 1) + 2 = block) {
+                let pred = loop;
+            }
+            let loop = Memory.peek(loop);
+        }
+
+        // Merge with predecessor or insert as new head
+        if (~(pred = 0)) {
+            do Memory.poke(pred + 1, Memory.peek(pred + 1) + payload + 2);
+        } else {
+            do Memory.poke(block, free);
+            let free = block;
+        }
+
+        return;
+    }
 }

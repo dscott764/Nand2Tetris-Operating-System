@@ -9,8 +9,28 @@
  */
 class Math {
 
+    static Array twoToThe;
+
     /** Initializes the library. */
     function void init() {
+        let twoToThe = Array.new(16);
+        let twoToThe[0] = 1;
+        let twoToThe[1] = 2;
+        let twoToThe[2] = 4;
+        let twoToThe[3] = 8;
+        let twoToThe[4] = 16;
+        let twoToThe[5] = 32;
+        let twoToThe[6] = 64;
+        let twoToThe[7] = 128;
+        let twoToThe[8] = 256;
+        let twoToThe[9] = 512;
+        let twoToThe[10] = 1024;
+        let twoToThe[11] = 2048;
+        let twoToThe[12] = 4096;
+        let twoToThe[13] = 8192;
+        let twoToThe[14] = 16384;
+        let twoToThe[15] = 16384 + 16384;
+        return;
     }
 
     /** Returns the absolute value of x. */
@@ -21,94 +41,77 @@ class Math {
         return x;
     }
 
-    /** Returns the product of x and y. */
+    /** Returns the product of x and y. 
+     * When a Jack compiler detects the multiplication operator '*' in the 
+     * program's code, it handles it by invoking this method. In other words,
+     * the Jack expressions x*y and multiply(x,y) return the same value.
+     */
     function int multiply(int x, int y) {
-        var int result;
-        var int mask;
-        var int i;
-        let result = 0;
-        let mask = 1;
+        var int sum, shiftedX, i;
+        let sum = 0;
+        let shiftedX = x;
         let i = 0;
-
+        
         while (i < 16) {
-            if (y & mask) {
-                let result = result + x;
+            if (~((y & twoToThe[i]) = 0)) {
+                let sum = sum + shiftedX;
             }
-
-            let x = x + x;           // x <<= 1
-            let mask = mask + mask;  // mask <<= 1
+            let shiftedX = shiftedX + shiftedX;
             let i = i + 1;
         }
-
-        return result;
+        return sum;
     }
 
-    /** Returns the integer part of x/y (truncates toward zero). */
+    /** Returns the integer part of x/y.
+     * When a Jack compiler detects the multiplication operator '/' in the 
+     * program's code, it handles it by invoking this method. In other words,
+     * the Jack expressions x/y and divide(x,y) return the same value.
+     */
     function int divide(int x, int y) {
-        var int quotient;
-        var int remainder;
-        var bool negative;
-        var int temp;     
-        var int power;    
+        var int q, result;
+        var boolean pos;
+        
+        let pos = ((x < 0) = (y < 0));
+        let x = Math.abs(x);
+        let y = Math.abs(y);
 
-        if (y = 0) {
+        if ((y > x) | (y < 0)) {
             return 0;
         }
 
-        let negative = ~((x < 0) = (y < 0));   
-
-        if (x < 0) { let x = -x; }
-        if (y < 0) { let y = -y; }
-
-        let quotient = 0;
-        let remainder = x;
-
-        while (~(remainder < y)) {
-            let temp = y;
-            let power = 1;
-
-            while (~(temp > 16383) & ~(remainder < (temp + temp))) {
-                let temp = temp + temp;
-                let power = power + power;
-            }
-
-            let remainder = remainder - temp;
-            let quotient = quotient + power;
+        let q = Math.divide(x, y + y);
+        
+        if ((x - (2 * q * y)) < y) {
+            let result = q + q;
+        } else {
+            let result = q + q + 1;
         }
-
-        if (negative) {
-            return -quotient;
+        
+        if (pos) {
+            return result;
+        } else {
+            return -result;
         }
-        return quotient;
     }
 
     /** Returns the integer part of the square root of x. */
     function int sqrt(int x) {
-        var int low;
-        var int high;
-        var int mid;
-        var int result;
-
-        if (x < 2) {
-            return x;
-        }
-
-        let low = 1;
-        let high = Math.divide(x, 2) + 1;
-        let result = 0;
-
-        while (~(low > high)) {
-            let mid = low + Math.divide((high - low), 2);
-
-            if (~(Math.divide(x, mid) < mid)) {
-                let result = mid;
-                let low = mid + 1;
-            } else {
-                let high = mid - 1;
+        var int j, y, approx, approxSquared;
+        
+        let y = 0;
+        let j = 7; // 2^7 = 128, 128^2 = 16384 (Max squarable number in 16-bit signed)
+        
+        while (~(j < 0)) {
+            let approx = y + twoToThe[j];
+            let approxSquared = approx * approx;
+            
+            // Check if approx^2 <= x and guard against overflow (approxSquared > 0)
+            if (~(approxSquared > x) & (approxSquared > 0)) {
+                let y = approx;
             }
+            let j = j - 1;
         }
-
-        return result;
+        return y;
     }
 
     /** Returns the greater number. */

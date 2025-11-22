@@ -1,0 +1,164 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/12/String.jack
+
+/**
+ * Represents character strings. In addition for constructing and disposing
+ * strings, the class features methods for getting and setting individual
+ * characters of the string, for erasing the string's last character,
+ * for appending a character to the string's end, and more typical
+ * string-oriented operations.
+ */
+class String {
+    field int length;         // current length
+    field int maxLength;      // capacity
+    field Array charArray;    // the actual characters
+
+    /** constructs a new empty string with a maximum length of maxLength
+     *  and initial length of 0. */
+    constructor String new(int maxLen) {
+        let maxLength = maxLen;
+        let length = 0;
+
+        if (maxLen > 0) {
+            let charArray = Array.new(maxLength);
+        }
+        return this;
+    }
+
+    /** Disposes this string. */
+    method void dispose() {
+        if (maxLength > 0) {
+            do charArray.dispose();
+        }
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    /** Returns the current length of this string. */
+    method int length() {
+        return length;
+    }
+
+    /** Returns the character at the j-th location of this string. */
+    method char charAt(int j) {
+        return charArray[j];
+    }
+
+    /** Sets the character at the j-th location of this string to c. */
+    method void setCharAt(int j, char c) {
+        let charArray[j] = c;
+        return;
+    }
+
+    /** Appends c to this string's end and returns this string. */
+    method String appendChar(char c) {
+        if (length < maxLength) {
+            let charArray[length] = c;
+            let length = length + 1;
+        }
+        return this;
+    }
+
+    /** Erases the last character from this string. */
+    method void eraseLastChar() {
+        if (length > 0) {
+            let length = length - 1;
+        }
+        return;
+    }
+
+    /** Returns the integer value of this string, 
+     *  until a non-digit character is detected. */
+    method int intValue() {
+        var int sign;
+        var int pos;
+        var int num;
+        var boolean done; // Helper flag to exit loop
+
+        let sign = 1;
+        let pos = 0;
+        let num = 0;
+        let done = false; // Initialize done flag
+
+        if (length > 0) {
+            if (charArray[0] = 45) {   // '-' = 45
+                let sign = -1;
+                let pos = 1;
+            }
+        }
+
+        // Only check bounds in the while condition
+        while ((pos < length) & (~done)) {
+            // Check if character is a digit (48-57)
+            if (~(charArray[pos] < 48) & ~(charArray[pos] > 57)) {
+                let num = (num * 10) + (charArray[pos] - 48);
+                let pos = pos + 1;
+            }
+            else {
+                let done = true; // Stop parsing on non-digit
+            }
+        }
+
+        return num * sign;
+    }
+
+    /** Sets this string to hold a representation of the given value. */
+    method void setInt(int val) {
+        let length = 0; // Reset string
+        
+        // Basic MinInt check: -32768 cannot be negated. 
+        // We hardcode it to avoid overflow logic issues.
+        if (val < -32767) {
+            do appendChar(45); // -
+            do appendChar(51); // 3
+            do appendChar(50); // 2
+            do appendChar(55); // 7
+            do appendChar(54); // 6
+            do appendChar(56); // 8
+            return;
+        }
+
+        if (val < 0) {
+            let val = -val;
+            do appendChar(45); // Append '-'
+        }
+        
+        do int2String(val);
+        return;
+    }
+
+    // Helper method for recursion
+    method void int2String(int n) {
+        var int nextN;
+        var int c;
+        
+        let nextN = n / 10;
+        let c = n - (nextN * 10); // Modulo: n % 10
+        
+        if (n < 10) {
+            do appendChar(c + 48);
+        }
+        else {
+            do int2String(nextN);
+            do appendChar(c + 48);
+        }
+        return;
+    }
+
+    /** Returns the new line character. */
+    function char newLine() {
+        return 128;
+    }
+
+    /** Returns the backspace character. */
+    function char backSpace() {
+        return 129;
+    }
+
+    /** Returns the double quote (") character. */
+    function char doubleQuote() {
+        return 34;
+    }
+}

@@ -76,7 +76,7 @@ class Output {
         do Output.create(64,30,51,51,59,59,59,27,3,30,0,0);  // @
         do Output.create(63,30,51,51,24,12,12,0,12,12,0,0);  // ?
 
-        do Output.create(65,0,0,0,0,0,0,0,0,0,0,0);          // A ** TO BE FILLED **
+        do Output.create(65,12,30,33,63,51,51,51,51,51,0,0); // A
         do Output.create(66,31,51,51,51,31,51,51,51,31,0,0); // B
         do Output.create(67,28,54,35,3,3,3,35,54,28,0,0);    // C
         do Output.create(68,15,27,51,51,51,51,51,27,15,0,0); // D
@@ -178,65 +178,112 @@ class Output {
         return charMaps[c];
     }
 
-    /** Moves the cursor to the j-th column of the i-th row,
-     *  and erases the character displayed there. */
+    // Moves the cursor to the j-th column of the i-th row
     function void moveCursor(int i, int j) {
-        var int address, value;
-        var int k;
-        var Array map;
+        if ((i < 0) | (i > 22) | (j < 0) | (j > 63)) {
+            return;
+        }
 
         let row = i;
         let col = j;
 
-        // Calculate the base address for this character
-        let address = 16384 + (i * 352) + (j / 2);
-
-        // Prepare the loop to draw the cursor (character 0)
-        let k = 0;
-        let map = charMaps[0];  // The "black square" map
-
-        while (k < 11) {
-            // Read the current 16-bit word
-            let value = Memory.peek(address + (32 * k));
-
-            // Check if we are writing to the left character (even column)
-            if ((j & 1) = 0) {
-                // Keep high byte (right char)
-                // Mask with -256 (11111111 00000000)
-                // Put new pixels in low byte
-                // Just map[k]
-                do Memory.poke(address + (32 * k), (value & -256) | map[k]);
-            }
-            else {
-                // Right character (Odd): Keep low, clear high
-                do Memory.poke(address + (32 * k), (value & 255) | (map[k] * 256));
-            }
-
-            let k = k + 1;
-        }
         return;
     }
 
     /** Displays the given character at the cursor location,
      *  and advances the cursor one column forward. */
     function void printChar(char c) {
+        var int address, value;
+        var int k;
+        var Array map;
+
+        // Safety check: Do nothing if we are off the screen
+        if (row > 22) {
+            return;
+        }
+
+        // Check for newline
+        if (c = 128) {
+            do Output.println();
+            return;
+        }
+
+        let address = 16384 + (row * 352) + (col / 2);
+        let k = 0;
+        let map = Output.getMap(c);
+
+        while (k < 11) {
+            let value = Memory.peek(address + (32 * k));
+            if ((col & 1) = 0) {
+                do Memory.poke(address + (32 * k), (value & -256) | map[k]);
+            }
+            else {
+                do Memory.poke(address + (32 * k), (value & 255) | (map[k] * 256));
+            }
+            let k = k + 1;
+        }
+
+        let col = col + 1;
+        if (col = 64) {
+            let col = 0;
+            let row = row + 1;
+            if (row = 23) {
+                let row = 0;
+            }
+        }
+        return;
     }
 
     /** displays the given string starting at the cursor location,
      *  and advances the cursor appropriately. */
     function void printString(String s) {
+        var int len, i;
+        let len = s.length();
+        let i = 0;
+        while (i < len) {
+            do Output.printChar(s.charAt(i));
+            let i = i + 1;
+        }
+
+        return;
     }
 
     /** Displays the given integer starting at the cursor location,
      *  and advances the cursor appropriately. */
     function void printInt(int i) {
+        var String s;
+        let s = String.new(6);
+        do s.setInt(i);    
+        do Output.printString(s);
+        do s.dispose();
+
+        return;
     }
 
     /** Advances the cursor to the beginning of the next line. */
     function void println() {
+        if ((row = 22)) {
+            return;
+        }
+
+        let col = 0;
+        let row = row + 1;
+
+        return;
     }
 
     /** Moves the cursor one column back. */
     function void backSpace() {
+        if ((row = 0) & (col = 0)) {
+            return;
+        }
+
+        let col = col - 1;
+        if (col < 0) {
+            let row = row - 1;
+            let col = 63;
+        }
+
+        return;
     }
 }
